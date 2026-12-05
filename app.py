@@ -1,8 +1,8 @@
+
 import streamlit as st
 import pandas as pd
-import matplotlib.pyplot as plt
-import seaborn as sns
-import numpy as np
+import plotly.express as px
+import plotly.graph_objects as go
 
 from sklearn.preprocessing import StandardScaler
 from sklearn.cluster import KMeans, AgglomerativeClustering
@@ -12,152 +12,303 @@ from sklearn.metrics import (
     calinski_harabasz_score
 )
 
+
 st.set_page_config(
-    page_title="Customer Analytics",
-    page_icon="📊",
+    page_title="MIDNIGHT | Customer Intelligence",
+    page_icon="◈",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-
 st.markdown("""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
 
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
-
-html, body, [class*="css"] {
-    font-family: 'DM Sans', sans-serif;
+:root {
+    --navy: #101828;
+    --navy-light: #1C2940;
+    --purple: #8065E8;
+    --mint: #36CFC0;
+    --bg: #F5F6FA;
+    --text: #182338;
+    --muted: #8792A5;
 }
 
 .stApp {
-    background-color: #F5F7FB;
+    background: var(--bg);
+    font-family: 'DM Sans', sans-serif;
 }
 
 .block-container {
-    padding-top: 2rem;
-    padding-bottom: 3rem;
-    max-width: 1450px;
+    max-width: 1500px;
+    padding: 2rem 3rem 3rem 3rem;
+}
+
+header[data-testid="stHeader"] {
+    background: transparent;
 }
 
 /* SIDEBAR */
+
 section[data-testid="stSidebar"] {
-    background: #101C2C;
+    background: var(--navy);
+    border-right: 1px solid #26334A;
+}
+
+section[data-testid="stSidebar"] .block-container {
+    padding: 2rem 1.2rem;
 }
 
 section[data-testid="stSidebar"] * {
-    color: #FFFFFF !important;
+    color: #E8ECF5;
 }
 
-section[data-testid="stSidebar"] .stRadio label {
-    background: transparent;
-    padding: 10px 12px;
-    border-radius: 9px;
+section[data-testid="stSidebar"] [data-testid="stRadio"] label {
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 14px;
+}
+
+section[data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
+    background: #25334A;
+}
+
+section[data-testid="stSidebar"] hr {
+    border-color: #2D3A50;
+}
+
+/* BRAND */
+
+.brand {
+    padding: 10px 0 25px 0;
+}
+
+.brand-icon {
+    background: linear-gradient(135deg, #8065E8, #36CFC0);
+    width: 43px;
+    height: 43px;
+    border-radius: 13px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 23px;
+    font-weight: 800;
+    margin-bottom: 13px;
+}
+
+.brand-name {
+    font-family: 'Manrope', sans-serif;
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.brand-caption {
+    font-size: 10px;
+    color: #8996AB;
+    letter-spacing: 2px;
+    margin-top: 5px;
 }
 
 /* HEADER */
-.main-header {
-    background: linear-gradient(120deg, #14263D, #1E4960);
-    padding: 30px 35px;
-    border-radius: 18px;
-    margin-bottom: 25px;
-    color: white;
+
+.page-label {
+    color: var(--purple);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
 }
 
-.main-header h1 {
-    font-size: 30px;
+.page-title {
+    font-family: 'Manrope', sans-serif;
+    color: var(--text);
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -1.2px;
+    margin-bottom: 5px;
+}
+
+.page-subtitle {
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 25px;
+}
+
+/* HERO */
+
+.hero {
+    background: linear-gradient(115deg, #171E35, #292B52 65%, #3B3870);
+    padding: 32px;
+    border-radius: 20px;
+    color: white;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 26px;
+    border: 1px solid #41436D;
+}
+
+.hero h2 {
+    color: white;
+    font-family: 'Manrope', sans-serif;
+    font-size: 27px;
     font-weight: 800;
     margin: 0;
-    color: white;
 }
 
-.main-header p {
-    font-size: 14px;
-    color: #C8D8E8;
-    margin-top: 8px;
+.hero p {
+    color: #C0C5DD;
+    font-size: 13px;
+    margin-top: 9px;
+    max-width: 650px;
 }
 
-/* SECTION */
-.section-title {
-    color: #172B43;
-    font-size: 21px;
-    font-weight: 800;
-    margin-top: 20px;
-    margin-bottom: 15px;
+.hero-tag {
+    display: inline-block;
+    background: #ffffff16;
+    border: 1px solid #ffffff25;
+    color: #D8D3FF;
+    padding: 6px 12px;
+    border-radius: 30px;
+    font-size: 10px;
+    letter-spacing: 1px;
+    margin-bottom: 17px;
 }
 
-/* KPI CARD */
-.kpi-card {
+/* KPI */
+
+.kpi {
     background: white;
-    padding: 22px;
-    border-radius: 15px;
-    border: 1px solid #E9EEF4;
-    box-shadow: 0 3px 12px rgba(20, 38, 61, 0.04);
-    min-height: 125px;
+    border: 1px solid #E9EBF2;
+    border-radius: 16px;
+    padding: 20px;
+    min-height: 135px;
+    box-shadow: 0 4px 15px #17213A08;
+}
+
+.kpi-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
 }
 
 .kpi-label {
-    color: #8290A3;
-    font-size: 13px;
+    color: #8792A5;
+    font-size: 12px;
     font-weight: 600;
 }
 
-.kpi-value {
-    color: #172B43;
-    font-size: 27px;
-    font-weight: 800;
-    margin-top: 12px;
-}
-
 .kpi-icon {
-    font-size: 22px;
+    width: 34px;
+    height: 34px;
+    background: #F0EDFF;
+    color: #8065E8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    font-size: 17px;
 }
 
-/* INFO CARD */
-.info-card {
-    background: white;
-    padding: 20px;
-    border-radius: 14px;
-    border: 1px solid #E9EEF4;
+.kpi-value {
+    color: #182338;
+    font-family: 'Manrope', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    margin-top: 15px;
+}
+
+.kpi-note {
+    font-size: 11px;
+    color: #9AA4B5;
+    margin-top: 3px;
+}
+
+/* SECTION */
+
+.section-heading {
+    font-family: 'Manrope', sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    color: #182338;
+    margin: 27px 0 13px 0;
+}
+
+.section-note {
+    font-size: 12px;
+    color: #929CAF;
+    margin-top: -8px;
     margin-bottom: 15px;
 }
 
-/* TABLE */
-.stDataFrame {
-    border-radius: 12px;
+/* PANEL */
+
+.panel {
+    background: white;
+    border: 1px solid #E9EBF2;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 4px 15px #17213A06;
+    margin-bottom: 15px;
+}
+
+.panel-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #26334A;
+    margin-bottom: 4px;
+}
+
+.panel-subtitle {
+    color: #929CAF;
+    font-size: 11px;
 }
 
 /* BUTTON */
-.stButton > button {
-    background: #167D83;
+
+.stButton button {
+    background: linear-gradient(110deg, #8065E8, #6650CB);
     color: white;
     border: none;
-    border-radius: 9px;
-    padding: 10px 22px;
+    border-radius: 10px;
     font-weight: 700;
-    width: 100%;
+    min-height: 43px;
+    transition: 0.2s;
 }
 
-.stButton > button:hover {
-    background: #11666B;
+.stButton button:hover {
+    background: #5945B9;
     color: white;
+    border: none;
+    transform: translateY(-1px);
 }
 
-/* SELECTBOX */
-.stSelectbox, .stNumberInput {
+/* INPUTS */
+
+.stTextInput input,
+.stNumberInput input {
+    border-radius: 10px;
+}
+
+.stSelectbox div[data-baseweb="select"] > div {
     border-radius: 10px;
 }
 
 /* FOOTER */
+
 .footer {
+    border-top: 1px solid #E6E9F0;
+    margin-top: 40px;
+    padding-top: 20px;
     text-align: center;
-    color: #9AA7B6;
-    font-size: 12px;
-    padding: 25px;
-    margin-top: 30px;
+    font-size: 11px;
+    color: #A1A9B8;
+    letter-spacing: 1px;
 }
 
 </style>
 """, unsafe_allow_html=True)
+
 
 @st.cache_data
 def load_data():
@@ -174,49 +325,53 @@ def load_data():
 try:
     df = load_data()
 except FileNotFoundError:
-    st.error("File Mall_Customers.csv tidak ditemukan. Pastikan file berada di folder yang sama dengan app.py.")
+    st.error("Mall_Customers.csv was not found in the repository.")
     st.stop()
-
 
 X = df[["Income", "Score"]]
 
 scaler = StandardScaler()
 X_scaled = scaler.fit_transform(X)
 
+
 with st.sidebar:
 
     st.markdown("""
-    <div style="padding: 15px 5px 25px 5px;">
-        <div style="font-size: 30px;">◈</div>
-        <div style="font-size: 21px; font-weight: 800;">
-            MALL<span style="color:#35C4B1;"> ANALYTICS</span>
-        </div>
-        <div style="font-size: 11px; color:#AAB8C8;">
-            CUSTOMER SEGMENTATION SYSTEM
-        </div>
+    <div class="brand">
+        <div class="brand-icon">◈</div>
+        <div class="brand-name">MIDNIGHT<span style="color:#8065E8">.</span></div>
+        <div class="brand-caption">CUSTOMER INTELLIGENCE</div>
     </div>
     """, unsafe_allow_html=True)
 
     st.markdown("---")
 
+    st.markdown(
+        "<div style='font-size:10px;color:#8190A8;letter-spacing:2px;font-weight:700;margin-bottom:12px;'>WORKSPACE</div>",
+        unsafe_allow_html=True
+    )
+
     menu = st.radio(
-        "MAIN MENU",
+        "Navigation",
         [
             "Overview",
-            "Dataset",
-            "Visualisasi",
-            "Clustering",
-            "Prediksi Segmen"
+            "Customer Dataset",
+            "Data Exploration",
+            "Cluster Analysis",
+            "Segment Prediction"
         ],
-        label_visibility="visible"
+        label_visibility="collapsed"
     )
 
     st.markdown("---")
 
-    st.markdown("### ⚙️ Pengaturan Model")
+    st.markdown(
+        "<div style='font-size:10px;color:#8190A8;letter-spacing:2px;font-weight:700;'>MODEL SETTINGS</div>",
+        unsafe_allow_html=True
+    )
 
     k = st.slider(
-        "Jumlah Cluster",
+        "Number of Clusters",
         min_value=2,
         max_value=10,
         value=5
@@ -225,14 +380,14 @@ with st.sidebar:
     st.markdown("---")
 
     st.markdown("""
-    <div style="font-size:12px; color:#AAB8C8;">
-        <b>PROJECT INFORMATION</b><br><br>
-        Project: Mall Customer Segmentation<br>
+    <div style="font-size:11px;line-height:2;color:#8996AB;">
+        <b style="color:#DCE3EF;">PROJECT DETAILS</b><br>
         Dataset: Mall Customers<br>
-        Algorithm: K-Means & Agglomerative
+        Features: Income & Spending<br>
+        Models: K-Means / Agglomerative<br>
+        Version: 1.0.0
     </div>
     """, unsafe_allow_html=True)
-
 
 kmeans = KMeans(
     n_clusters=k,
@@ -249,178 +404,267 @@ agg = AgglomerativeClustering(
 
 df["Agglomerative"] = agg.fit_predict(X_scaled)
 
-
-def header(title, subtitle):
+def page_header(label, title, subtitle):
     st.markdown(f"""
-    <div class="main-header">
-        <h1>{title}</h1>
-        <p>{subtitle}</p>
+    <div class="page-label">{label}</div>
+    <div class="page-title">{title}</div>
+    <div class="page-subtitle">{subtitle}</div>
+    """, unsafe_allow_html=True)
+
+
+def hero(title, description):
+    st.markdown(f"""
+    <div class="hero">
+        <div class="hero-tag">✦ CUSTOMER INTELLIGENCE PLATFORM</div>
+        <h2>{title}</h2>
+        <p>{description}</p>
     </div>
     """, unsafe_allow_html=True)
 
 
-def kpi(label, value, icon):
-    st.markdown(f"""
-    <div class="kpi-card">
-        <div class="kpi-icon">{icon}</div>
-        <div class="kpi-label">{label}</div>
-        <div class="kpi-value">{value}</div>
-    </div>
-    """, unsafe_allow_html=True)
-
-
-def chart_style():
-    sns.set_theme(
-        style="whitegrid",
-        rc={
-            "axes.facecolor": "white",
-            "figure.facecolor": "white",
-            "grid.color": "#E9EEF4",
-            "axes.edgecolor": "#E9EEF4",
-            "font.family": "sans-serif"
-        }
+def section(title, subtitle=None):
+    st.markdown(
+        f'<div class="section-heading">{title}</div>',
+        unsafe_allow_html=True
     )
 
+    if subtitle:
+        st.markdown(
+            f'<div class="section-note">{subtitle}</div>',
+            unsafe_allow_html=True
+        )
 
-chart_style()
 
+def metric_card(label, value, icon, note):
+    st.markdown(f"""
+    <div class="kpi">
+        <div class="kpi-top">
+            <div class="kpi-label">{label}</div>
+            <div class="kpi-icon">{icon}</div>
+        </div>
+        <div class="kpi-value">{value}</div>
+        <div class="kpi-note">{note}</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+
+def panel_start(title, subtitle):
+    st.markdown(f"""
+    <div class="panel">
+        <div class="panel-title">{title}</div>
+        <div class="panel-subtitle">{subtitle}</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+
+def plot_layout(fig, height=420):
+    fig.update_layout(
+        height=height,
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="white",
+        font=dict(
+            family="DM Sans",
+            color="#8792A5",
+            size=11
+        ),
+        margin=dict(l=20, r=20, t=45, b=20),
+        legend=dict(
+            bgcolor="rgba(255,255,255,0)",
+            borderwidth=0
+        ),
+        hoverlabel=dict(
+            bgcolor="#182338",
+            font_color="white"
+        )
+    )
+
+    fig.update_xaxes(
+        showgrid=True,
+        gridcolor="#EFF1F6",
+        zeroline=False
+    )
+
+    fig.update_yaxes(
+        showgrid=True,
+        gridcolor="#EFF1F6",
+        zeroline=False
+    )
+
+    return fig
 
 if menu == "Overview":
 
-    header(
-        "Customer Analytics Dashboard",
-        "Explore customer behavior, spending patterns, and segmentation results."
+    page_header(
+        "DASHBOARD / OVERVIEW",
+        "Customer Intelligence",
+        "A comprehensive view of customer demographics, purchasing behavior and segmentation."
     )
 
-    st.markdown('<div class="section-title">Business Overview</div>',
-                unsafe_allow_html=True)
+    hero(
+        "Understand Your Customers Better.",
+        "Transform customer data into meaningful insights. Explore spending behavior, discover customer segments and identify valuable patterns."
+    )
+
+    section("Performance Overview", "Key metrics from the Mall Customers dataset.")
 
     c1, c2, c3, c4 = st.columns(4)
 
     with c1:
-        kpi("Total Customers", f"{len(df):,}", "👥")
+        metric_card(
+            "Total Customers",
+            f"{len(df):,}",
+            "♧",
+            "Total customer records"
+        )
 
     with c2:
-        kpi("Average Income", f"${df['Income'].mean():.1f}K", "💰")
+        metric_card(
+            "Average Income",
+            f"${df['Income'].mean():.1f}K",
+            "$",
+            "Annual income per customer"
+        )
 
     with c3:
-        kpi("Average Spending", f"{df['Score'].mean():.1f}", "🛍️")
+        metric_card(
+            "Spending Score",
+            f"{df['Score'].mean():.1f}",
+            "↗",
+            "Average spending behavior"
+        )
 
     with c4:
-        kpi("Total Clusters", str(k), "🎯")
+        metric_card(
+            "Active Segments",
+            str(k),
+            "◈",
+            "Configured cluster groups"
+        )
 
-    st.markdown('<div class="section-title">Customer Insights</div>',
-                unsafe_allow_html=True)
+    section("Customer Insights", "Explore the distribution and characteristics of your customers.")
 
-    col1, col2 = st.columns([1.5, 1])
+    left, right = st.columns([1.65, 1])
 
-    with col1:
+    with left:
 
-        fig, ax = plt.subplots(figsize=(9, 5))
-
-        sns.scatterplot(
-            data=df,
+        fig = px.scatter(
+            df,
             x="Income",
             y="Score",
-            hue="KMeans",
-            palette="viridis",
-            s=85,
-            alpha=0.85,
-            ax=ax
+            color="KMeans",
+            color_continuous_scale="Viridis",
+            hover_data=["CustomerID", "Gender", "Age"],
+            title="Income vs. Spending Behavior",
+            labels={
+                "Income": "Annual Income (k$)",
+                "Score": "Spending Score",
+                "KMeans": "Cluster"
+            }
         )
 
-        ax.set_title(
-            "Customer Segmentation Overview",
-            fontsize=15,
-            fontweight="bold",
-            pad=15
+        fig.update_traces(
+            marker=dict(size=10, opacity=0.8)
         )
 
-        ax.set_xlabel("Annual Income (k$)")
-        ax.set_ylabel("Spending Score")
+        fig.update_layout(coloraxis_showscale=False)
 
-        sns.despine()
-        plt.tight_layout()
-
-        st.pyplot(fig)
-        plt.close(fig)
-
-    with col2:
-
-        gender = df["Gender"].value_counts()
-
-        fig, ax = plt.subplots(figsize=(5, 5))
-
-        ax.pie(
-            gender.values,
-            labels=gender.index,
-            autopct="%1.1f%%",
-            startangle=90,
-            colors=["#167D83", "#F2B76C"],
-            wedgeprops={"width": 0.42, "edgecolor": "white"},
-            textprops={"fontsize": 11}
+        st.plotly_chart(
+            plot_layout(fig, 440),
+            use_container_width=True
         )
 
-        ax.set_title(
-            "Customer Gender Distribution",
-            fontsize=14,
-            fontweight="bold"
+    with right:
+
+        gender = df["Gender"].value_counts().reset_index()
+        gender.columns = ["Gender", "Customers"]
+
+        fig = px.pie(
+            gender,
+            names="Gender",
+            values="Customers",
+            hole=0.68,
+            color="Gender",
+            color_discrete_map={
+                "Male": "#8065E8",
+                "Female": "#36CFC0"
+            },
+            title="Customer Demographics"
         )
 
-        st.pyplot(fig)
-        plt.close(fig)
+        fig.update_traces(
+            textinfo="percent",
+            textfont_size=13
+        )
 
-    st.markdown('<div class="section-title">Customer Summary</div>',
-                unsafe_allow_html=True)
+        st.plotly_chart(
+            plot_layout(fig, 440),
+            use_container_width=True
+        )
 
-    col1, col2, col3 = st.columns(3)
+    section("Customer Profile", "A quick look at the dataset's numerical characteristics.")
 
-    with col1:
-        st.markdown('<div class="info-card">', unsafe_allow_html=True)
-        st.metric("Highest Income", f"{df['Income'].max()}K")
-        st.caption("Maximum annual income")
-        st.markdown('</div>', unsafe_allow_html=True)
+    a, b, c = st.columns(3)
 
-    with col2:
-        st.markdown('<div class="info-card">', unsafe_allow_html=True)
-        st.metric("Highest Spending", df["Score"].max())
-        st.caption("Maximum spending score")
-        st.markdown('</div>', unsafe_allow_html=True)
+    for col, variable, label in zip(
+        [a, b, c],
+        ["Age", "Income", "Score"],
+        ["Age Distribution", "Income Distribution", "Spending Distribution"]
+    ):
+        with col:
 
-    with col3:
-        st.markdown('<div class="info-card">', unsafe_allow_html=True)
-        st.metric("Average Age", f"{df['Age'].mean():.1f}")
-        st.caption("Average customer age")
-        st.markdown('</div>', unsafe_allow_html=True)
+            fig = px.histogram(
+                df,
+                x=variable,
+                nbins=20,
+                title=label,
+                color_discrete_sequence=["#8065E8"],
+                opacity=0.85
+            )
+
+            fig.update_traces(marker_line_width=0)
+
+            st.plotly_chart(
+                plot_layout(fig, 280),
+                use_container_width=True
+            )
 
 
-elif menu == "Dataset":
+elif menu == "Customer Dataset":
 
-    header(
-        "Customer Dataset",
-        "Explore and inspect the mall customer demographic data."
+    page_header(
+        "DATA MANAGEMENT / DATASET",
+        "Customer Database",
+        "Browse, search and inspect the original customer records."
     )
 
-    st.markdown('<div class="section-title">Dataset Information</div>',
-                unsafe_allow_html=True)
+    section("Dataset Summary")
 
     c1, c2, c3 = st.columns(3)
 
     with c1:
-        kpi("Total Observations", len(df), "📁")
+        metric_card("Observations", len(df), "▤", "Total records")
 
     with c2:
-        kpi("Total Variables", len(df.columns) - 2, "📊")
+        metric_card("Variables", 5, "◫", "Original dataset columns")
 
     with c3:
-        kpi("Missing Values", int(df.isnull().sum().sum()), "🔍")
+        metric_card(
+            "Missing Values",
+            int(df.isnull().sum().sum()),
+            "⌕",
+            "Total missing entries"
+        )
 
-    st.markdown('<div class="section-title">Customer Records</div>',
-                unsafe_allow_html=True)
+    section("Customer Records")
 
     search = st.text_input(
-        "🔎 Cari Customer ID",
-        placeholder="Masukkan ID pelanggan..."
+        "Search Customer ID",
+        placeholder="Enter a customer ID..."
+    )
+
+    gender_filter = st.selectbox(
+        "Filter by Gender",
+        ["All", "Male", "Female"]
     )
 
     display_df = df[
@@ -434,14 +678,28 @@ elif menu == "Dataset":
             )
         ]
 
+    if gender_filter != "All":
+        display_df = display_df[
+            display_df["Gender"] == gender_filter
+        ]
+
+    st.caption(f"Showing {len(display_df)} customer records.")
+
     st.dataframe(
         display_df,
         use_container_width=True,
-        hide_index=True
+        hide_index=True,
+        height=400
     )
 
-    st.markdown('<div class="section-title">Descriptive Statistics</div>',
-                unsafe_allow_html=True)
+    st.download_button(
+        "↓ Download Filtered Dataset",
+        data=display_df.to_csv(index=False).encode("utf-8"),
+        file_name="customer_dataset.csv",
+        mime="text/csv"
+    )
+
+    section("Descriptive Statistics")
 
     st.dataframe(
         df[["Age", "Income", "Score"]].describe().round(2),
@@ -449,177 +707,184 @@ elif menu == "Dataset":
     )
 
 
+elif menu == "Data Exploration":
 
-elif menu == "Visualisasi":
-
-    header(
-        "Data Visualization",
-        "Discover patterns and relationships within customer characteristics."
+    page_header(
+        "EXPLORATION / VISUALIZATION",
+        "Explore Customer Behavior",
+        "Discover distributions, relationships and correlations across customer attributes."
     )
 
-    st.markdown('<div class="section-title">Distribution Analysis</div>',
-                unsafe_allow_html=True)
+    section("Variable Distribution")
 
-    col1, col2 = st.columns([1, 2])
+    variable = st.selectbox(
+        "Select a Variable",
+        ["Age", "Income", "Score"]
+    )
 
-    with col1:
+    left, right = st.columns([1.5, 1])
 
-        selected = st.selectbox(
-            "Pilih Variabel",
-            ["Age", "Income", "Score"]
+    with left:
+
+        fig = px.histogram(
+            df,
+            x=variable,
+            nbins=25,
+            marginal="box",
+            title=f"Distribution of {variable}",
+            color_discrete_sequence=["#8065E8"]
         )
 
-        st.markdown('<div class="info-card">', unsafe_allow_html=True)
-
-        st.metric("Mean", round(df[selected].mean(), 2))
-        st.metric("Median", round(df[selected].median(), 2))
-        st.metric("Standard Deviation", round(df[selected].std(), 2))
-
-        st.markdown('</div>', unsafe_allow_html=True)
-
-    with col2:
-
-        fig, ax = plt.subplots(figsize=(9, 5))
-
-        sns.histplot(
-            data=df,
-            x=selected,
-            kde=True,
-            color="#167D83",
-            edgecolor="white",
-            ax=ax
+        st.plotly_chart(
+            plot_layout(fig, 400),
+            use_container_width=True
         )
 
-        ax.set_title(
-            f"Distribution of {selected}",
-            fontsize=15,
-            fontweight="bold"
+    with right:
+
+        metric_card(
+            "Mean",
+            f"{df[variable].mean():.2f}",
+            "μ",
+            f"Average {variable.lower()}"
         )
 
-        sns.despine()
-        plt.tight_layout()
+        st.markdown("")
 
-        st.pyplot(fig)
-        plt.close(fig)
+        metric_card(
+            "Median",
+            f"{df[variable].median():.2f}",
+            "◉",
+            f"Median {variable.lower()}"
+        )
 
-    st.markdown('<div class="section-title">Income vs Spending Score</div>',
-                unsafe_allow_html=True)
+        st.markdown("")
 
-    fig, ax = plt.subplots(figsize=(11, 5))
+        metric_card(
+            "Standard Deviation",
+            f"{df[variable].std():.2f}",
+            "σ",
+            "Data variability"
+        )
 
-    sns.scatterplot(
-        data=df,
+    section("Income & Spending Relationship")
+
+    fig = px.scatter(
+        df,
         x="Income",
         y="Score",
-        hue="Gender",
-        palette=["#167D83", "#F2B76C"],
-        s=85,
-        alpha=0.8,
-        ax=ax
+        color="Gender",
+        size="Age",
+        hover_name="CustomerID",
+        color_discrete_map={
+            "Male": "#8065E8",
+            "Female": "#36CFC0"
+        },
+        title="Customer Income and Spending Patterns"
     )
 
-    ax.set_title(
-        "Relationship between Income and Spending Score",
-        fontsize=15,
-        fontweight="bold"
+    st.plotly_chart(
+        plot_layout(fig, 470),
+        use_container_width=True
     )
 
-    plt.tight_layout()
+    section("Correlation Matrix")
 
-    st.pyplot(fig)
-    plt.close(fig)
+    corr = df[["Age", "Income", "Score"]].corr()
 
-    st.markdown('<div class="section-title">Correlation Analysis</div>',
-                unsafe_allow_html=True)
-
-    fig, ax = plt.subplots(figsize=(8, 5))
-
-    sns.heatmap(
-        df[["Age", "Income", "Score"]].corr(),
-        annot=True,
-        cmap="YlGnBu",
-        fmt=".2f",
-        linewidths=1,
-        ax=ax
+    fig = px.imshow(
+        corr,
+        text_auto=".2f",
+        color_continuous_scale="Purples",
+        aspect="auto",
+        title="Feature Correlation Heatmap"
     )
 
-    ax.set_title(
-        "Correlation Matrix",
-        fontsize=15,
-        fontweight="bold"
+    st.plotly_chart(
+        plot_layout(fig, 350),
+        use_container_width=True
     )
 
-    plt.tight_layout()
 
-    st.pyplot(fig)
-    plt.close(fig)
+elif menu == "Cluster Analysis":
 
-
-elif menu == "Clustering":
-
-    header(
+    page_header(
+        "MACHINE LEARNING / CLUSTERING",
         "Customer Segmentation",
-        "Compare K-Means and Agglomerative Clustering algorithms."
+        "Compare unsupervised learning algorithms and evaluate their clustering performance."
     )
 
-    metode = st.selectbox(
-        "Pilih Metode Clustering",
+    method = st.selectbox(
+        "Select Clustering Algorithm",
         ["KMeans", "Agglomerative"]
     )
 
-    labels = df[metode]
+    labels = df[method]
 
-    col1, col2, col3 = st.columns(3)
+    silhouette = silhouette_score(X_scaled, labels)
+    db_score = davies_bouldin_score(X_scaled, labels)
+    ch_score = calinski_harabasz_score(X_scaled, labels)
 
-    with col1:
-        kpi("Number of Clusters", k, "🎯")
+    section("Model Performance")
 
-    with col2:
-        kpi("Silhouette Score",
-            f"{silhouette_score(X_scaled, labels):.3f}", "📈")
+    c1, c2, c3 = st.columns(3)
 
-    with col3:
-        kpi("Davies-Bouldin",
-            f"{davies_bouldin_score(X_scaled, labels):.3f}", "📉")
+    with c1:
+        metric_card(
+            "Silhouette Score",
+            f"{silhouette:.3f}",
+            "◈",
+            "Higher is better"
+        )
 
-    st.markdown('<div class="section-title">Cluster Visualization</div>',
-                unsafe_allow_html=True)
+    with c2:
+        metric_card(
+            "Davies-Bouldin Index",
+            f"{db_score:.3f}",
+            "◇",
+            "Lower is better"
+        )
 
-    fig, ax = plt.subplots(figsize=(11, 6))
+    with c3:
+        metric_card(
+            "Calinski-Harabasz",
+            f"{ch_score:.2f}",
+            "↗",
+            "Higher is better"
+        )
 
-    sns.scatterplot(
-        data=df,
+    section("Cluster Visualization")
+
+    plot_df = df.copy()
+    plot_df["Cluster"] = labels.astype(str)
+
+    fig = px.scatter(
+        plot_df,
         x="Income",
         y="Score",
-        hue=metode,
-        palette="viridis",
-        s=100,
-        alpha=0.85,
-        ax=ax
+        color="Cluster",
+        hover_data=["CustomerID", "Age", "Gender"],
+        color_discrete_sequence=[
+            "#8065E8", "#36CFC0", "#F5B85C",
+            "#EF7D8B", "#5388D8", "#9C78BD",
+            "#A8BD65", "#E69A62", "#5D9EAA", "#D66DAD"
+        ],
+        title=f"{method} Segmentation Results"
     )
 
-    ax.set_title(
-        f"{metode} Customer Segmentation",
-        fontsize=16,
-        fontweight="bold",
-        pad=15
+    fig.update_traces(
+        marker=dict(size=11, opacity=0.85)
     )
 
-    ax.set_xlabel("Annual Income (k$)")
-    ax.set_ylabel("Spending Score")
+    st.plotly_chart(
+        plot_layout(fig, 500),
+        use_container_width=True
+    )
 
-    ax.legend(title="Cluster", bbox_to_anchor=(1.02, 1))
-    sns.despine()
-    plt.tight_layout()
+    section("Algorithm Comparison")
 
-    st.pyplot(fig)
-    plt.close(fig)
-
-    st.markdown('<div class="section-title">Model Evaluation</div>',
-                unsafe_allow_html=True)
-
-    ev = pd.DataFrame({
-        "Metode": ["KMeans", "Agglomerative"],
+    comparison = pd.DataFrame({
+        "Algorithm": ["K-Means", "Agglomerative"],
         "Silhouette Score": [
             silhouette_score(X_scaled, df["KMeans"]),
             silhouette_score(X_scaled, df["Agglomerative"])
@@ -635,21 +900,20 @@ elif menu == "Clustering":
     })
 
     st.dataframe(
-        ev.round(4),
+        comparison.round(4),
         use_container_width=True,
         hide_index=True
     )
 
     st.caption(
-        "Silhouette dan Calinski-Harabasz: semakin tinggi semakin baik. "
-        "Davies-Bouldin: semakin rendah semakin baik."
+        "Silhouette and Calinski-Harabasz: higher values indicate better separation. "
+        "Davies-Bouldin: lower values indicate better clustering."
     )
 
-    st.markdown('<div class="section-title">Cluster Characteristics</div>',
-                unsafe_allow_html=True)
+    section("Cluster Characteristics")
 
-    summary = df.groupby(metode).agg(
-        Total_Customers=("CustomerID", "count"),
+    summary = df.groupby(method).agg(
+        Customers=("CustomerID", "count"),
         Average_Age=("Age", "mean"),
         Average_Income=("Income", "mean"),
         Average_Spending=("Score", "mean")
@@ -660,85 +924,100 @@ elif menu == "Clustering":
         use_container_width=True
     )
 
-
-elif menu == "Prediksi Segmen":
-
-    header(
-        "Customer Segment Prediction",
-        "Identify the potential customer segment based on income and spending behavior."
+    fig = px.bar(
+        summary.reset_index(),
+        x=method,
+        y=["Average_Income", "Average_Spending"],
+        barmode="group",
+        title="Average Cluster Characteristics",
+        color_discrete_sequence=["#8065E8", "#36CFC0"]
     )
 
-    st.markdown('<div class="section-title">Customer Information</div>',
-                unsafe_allow_html=True)
+    st.plotly_chart(
+        plot_layout(fig, 380),
+        use_container_width=True
+    )
 
-    col1, col2 = st.columns(2)
+elif menu == "Segment Prediction":
 
-    with col1:
+    page_header(
+        "PREDICTIVE ANALYTICS / CUSTOMER SEGMENT",
+        "Predict Customer Segment",
+        "Classify a new customer based on annual income and spending behavior."
+    )
 
-        st.markdown('<div class="info-card">', unsafe_allow_html=True)
+    hero(
+        "Know Your Next Customer.",
+        "Enter customer information and let the K-Means model identify the most suitable customer segment."
+    )
 
-        st.markdown("#### 💰 Annual Income")
+    section("Customer Information")
 
-        inc = st.number_input(
-            "Annual Income (k$)",
-            min_value=0,
-            max_value=200,
-            value=60
-        )
+    left, right = st.columns(2)
 
-        st.caption("Masukkan estimasi pendapatan tahunan pelanggan.")
+    with left:
 
-        st.markdown('</div>', unsafe_allow_html=True)
+        with st.container(border=True):
 
-    with col2:
+            st.markdown("### Annual Income")
 
-        st.markdown('<div class="info-card">', unsafe_allow_html=True)
+            income = st.number_input(
+                "Annual Income (k$)",
+                min_value=0,
+                max_value=200,
+                value=60,
+                step=1
+            )
 
-        st.markdown("#### 🛍️ Spending Score")
+            st.caption("Enter the customer's estimated annual income.")
 
-        sc = st.number_input(
-            "Spending Score (1-100)",
-            min_value=1,
-            max_value=100,
-            value=50
-        )
+    with right:
 
-        st.caption("Masukkan skor perilaku belanja pelanggan.")
+        with st.container(border=True):
 
-        st.markdown('</div>', unsafe_allow_html=True)
+            st.markdown("### Spending Score")
 
-    st.markdown("")
+            spending = st.number_input(
+                "Spending Score (1-100)",
+                min_value=1,
+                max_value=100,
+                value=50,
+                step=1
+            )
 
-    if st.button("🔍 ANALYZE CUSTOMER SEGMENT"):
+            st.caption("Enter the customer's spending score.")
 
-        hasil = kmeans.predict(
-            scaler.transform([[inc, sc]])
+    if st.button("✦ ANALYZE CUSTOMER", use_container_width=True):
+
+        prediction = kmeans.predict(
+            scaler.transform([[income, spending]])
         )[0]
 
-        rata = df[df["KMeans"] == hasil][
+        cluster_data = df[df["KMeans"] == prediction]
+
+        average = cluster_data[
             ["Age", "Income", "Score"]
         ].mean().round(2)
-
-        jumlah = (df["KMeans"] == hasil).sum()
 
         st.markdown("---")
 
         st.markdown(
             f"""
             <div style="
-                background: linear-gradient(120deg,#14263D,#167D83);
-                padding:30px;
-                border-radius:16px;
+                background:linear-gradient(120deg,#171E35,#51448D);
+                padding:35px;
+                border-radius:18px;
                 color:white;
                 text-align:center;
+                border:1px solid #6554A8;
             ">
-                <div style="font-size:14px;color:#C8D8E8;">
+                <div style="font-size:11px;letter-spacing:3px;color:#C6B9FF;">
                     PREDICTION RESULT
                 </div>
-                <div style="font-size:38px;font-weight:800;margin:10px;">
-                    CLUSTER {hasil}
+                <div style="font-size:42px;font-weight:800;margin:12px 0;">
+                    CLUSTER {prediction}
                 </div>
-                <div style="font-size:13px;color:#D5E8E8;">
+                <div style="font-size:13px;color:#D3D4E8;">
                     Customer successfully assigned to a segment
                 </div>
             </div>
@@ -746,68 +1025,79 @@ elif menu == "Prediksi Segmen":
             unsafe_allow_html=True
         )
 
-        st.markdown(
-            '<div class="section-title">Segment Characteristics</div>',
-            unsafe_allow_html=True
-        )
+        section("Segment Profile")
 
         c1, c2, c3 = st.columns(3)
 
         with c1:
-            kpi("Average Age", rata["Age"], "👤")
+            metric_card(
+                "Average Age",
+                f"{average['Age']:.1f}",
+                "♧",
+                "Years"
+            )
 
         with c2:
-            kpi("Average Income", f"{rata['Income']}K", "💰")
+            metric_card(
+                "Average Income",
+                f"${average['Income']:.1f}K",
+                "$",
+                "Annual income"
+            )
 
         with c3:
-            kpi("Average Spending", rata["Score"], "🛍️")
+            metric_card(
+                "Average Spending",
+                f"{average['Score']:.1f}",
+                "↗",
+                "Spending score"
+            )
 
         st.info(
-            f"Cluster ini terdiri dari {jumlah} pelanggan "
-            "pada dataset yang digunakan."
+            f"This segment contains {len(cluster_data)} customers "
+            "in the original dataset."
         )
 
-        fig, ax = plt.subplots(figsize=(10, 5))
+        section("Customer Position")
 
-        sns.scatterplot(
-            data=df,
+        fig = px.scatter(
+            df,
             x="Income",
             y="Score",
-            hue="KMeans",
-            palette="viridis",
-            s=75,
-            alpha=0.65,
-            ax=ax
+            color="KMeans",
+            color_continuous_scale="Viridis",
+            hover_data=["CustomerID", "Gender", "Age"],
+            title="New Customer Position in Segmentation Space"
         )
 
-        ax.scatter(
-            inc,
-            sc,
-            color="#FF5733",
-            marker="*",
-            s=350,
-            edgecolor="black",
-            label="New Customer",
-            zorder=10
+        fig.add_trace(
+            go.Scatter(
+                x=[income],
+                y=[spending],
+                mode="markers",
+                name="New Customer",
+                marker=dict(
+                    color="#FF5D8F",
+                    size=19,
+                    symbol="star",
+                    line=dict(color="white", width=2)
+                )
+            )
         )
 
-        ax.legend(bbox_to_anchor=(1.02, 1))
-        ax.set_title(
-            "New Customer Position",
-            fontsize=15,
-            fontweight="bold"
+        fig.update_layout(coloraxis_showscale=False)
+
+        st.plotly_chart(
+            plot_layout(fig, 470),
+            use_container_width=True
         )
-
-        plt.tight_layout()
-
-        st.pyplot(fig)
-        plt.close(fig)
-
 
 
 st.markdown("""
 <div class="footer">
-    CUSTOMER ANALYTICS DASHBOARD<br>
-    Mall Customer Segmentation | K-Means & Agglomerative Clustering
+    ◈ MIDNIGHT CUSTOMER INTELLIGENCE<br><br>
+    CUSTOMER SEGMENTATION • K-MEANS • AGGLOMERATIVE CLUSTERING
+    <br><br>
+    DATA-DRIVEN INSIGHTS, SMARTER DECISIONS.
 </div>
 """, unsafe_allow_html=True)
